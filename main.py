@@ -68,6 +68,23 @@ def encode(data, pair=PAIR):
     row = pair[prev]
     cnt = 0
     size = len(data)
+    if size <= 512:
+        # One block at most: the uniform-block check would scan
+        # the whole line in C only to save at most 512 Python
+        # iterations, and on the one-letter test it is pure
+        # overhead, so short lines go straight to the loop.
+        for letter in data:
+            if letter != prev:
+                append(row[cnt] if cnt < 17
+                       else bytes([prev]) + str(cnt).encode())
+                prev = letter
+                row = pair[letter]
+                cnt = 1
+            else:
+                cnt += 1
+        append(row[cnt] if cnt < 17
+               else bytes([prev]) + str(cnt).encode())
+        return b"".join(out)
     start = 0
     while start < size:
         block = data[start:start + 512]
